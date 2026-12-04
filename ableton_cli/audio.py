@@ -10,7 +10,7 @@ device instead (macOS + ffmpeg):
 
 record() writes a WAV; analyze() turns a WAV into a few numbers a model can
 reason about (levels, stereo balance, rough tonal balance). analyze() needs
-numpy:  pip install "ableton-mcp[audio]"
+numpy:  pip install "ableton-cli[audio]"
 """
 
 import math
@@ -100,8 +100,9 @@ def record(seconds: float, device: str = DEFAULT_DEVICE, out_path: str = None) -
             "Install BlackHole (brew install blackhole-2ch) and route Live's output to it "
             "through a Multi-Output Device."
         )
-    if out_path is None:
-        fd, out_path = tempfile.mkstemp(prefix="ableton_mcp_", suffix=".wav")
+    temporary = out_path is None
+    if temporary:
+        fd, out_path = tempfile.mkstemp(prefix="ableton_cli_", suffix=".wav")
     else:
         fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     os.close(fd)
@@ -116,6 +117,9 @@ def record(seconds: float, device: str = DEFAULT_DEVICE, out_path: str = None) -
         )
         if proc.returncode != 0:
             raise RuntimeError(f"ffmpeg failed: {proc.stderr.strip() or 'no output'}")
+        if not temporary:
+            with _owned_lock:
+                _owned_recordings.discard(out_path)
         return out_path
     except BaseException:
         cleanup_recording(out_path)
@@ -138,7 +142,7 @@ def analyze(path: str) -> dict:
     try:
         import numpy as np
     except ImportError:
-        raise RuntimeError('analyze_audio needs numpy: pip install "ableton-mcp[audio]"')
+        raise RuntimeError('Audio level analysis needs numpy: pip install "ableton-cli[audio]"')
 
     with wave.open(path, "rb") as wav:
         if wav.getsampwidth() != 2:

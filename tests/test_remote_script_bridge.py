@@ -32,8 +32,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REPO_SCRIPT = REPO_ROOT / "AbletonMCP_Remote_Script" / "__init__.py"
-BUNDLED_SCRIPT = (REPO_ROOT / "MCP_Server" / "bundled_ableton_remote_script"
-                  / "AbletonMCP_init.py")
 
 
 def _load_script_module(fresh=False):
@@ -68,7 +66,7 @@ def _load_script_module(fresh=False):
     sys.modules.setdefault("_Framework.ControlSurface", control_surface_mod)
 
     spec = importlib.util.spec_from_file_location(
-        "ableton_mcp_remote_script_under_test", BUNDLED_SCRIPT)
+        "ableton_mcp_remote_script_under_test", REPO_SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -101,11 +99,6 @@ def test_bind_host_is_overridable_for_remote_setups(monkeypatch):
     but only as a deliberate choice."""
     monkeypatch.setenv("ABLETON_MCP_HOST", "0.0.0.0")
     assert _load_script_module(fresh=True).HOST == "0.0.0.0"
-
-
-def test_repo_and_bundled_copies_are_identical():
-    """The installer ships the bundled copy; drift would install stale code."""
-    assert REPO_SCRIPT.read_bytes() == BUNDLED_SCRIPT.read_bytes()
 
 
 # ------------------------------------------------------------------ framing
@@ -451,6 +444,16 @@ def test_shutdown_unblocks_idle_socket_clients(script_module):
     peer.close()
 
 
+def test_client_closed_before_worker_starts_is_discarded(script_module):
+    inst = make_instance(script_module)
+    client, peer = socket.socketpair()
+    with client, peer:
+        inst._clients.add(client)
+        client.close()
+        inst._handle_client(client)
+        assert inst._clients == set()
+
+
 def test_queue_rejects_excess_work_without_execution(script_module, monkeypatch):
     monkeypatch.setattr(script_module, "MAX_PENDING_COMMANDS", 1)
     inst = make_instance(script_module)
@@ -502,7 +505,7 @@ def test_handshake_advertises_every_supported_command(script_module):
     info = inst._get_script_info()
     assert set(info["capabilities"]) == supported | set(script_module.INTEGRATION_COMMANDS)
     assert {"start_playback", "stop_playback", "set_current_song_time", "get_browser_tree"} <= supported
-    from MCP_Server.remote_script_install import EXPECTED_REMOTE_SCRIPT_VERSION
+    from ableton_cli.remote_script_install import EXPECTED_REMOTE_SCRIPT_VERSION
     assert info["script_version"] == EXPECTED_REMOTE_SCRIPT_VERSION
     assert info["protocol_version"] == 1
 
