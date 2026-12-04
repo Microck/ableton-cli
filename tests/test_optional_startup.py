@@ -10,10 +10,10 @@ import sys, importlib.abc
 sys.path.insert(0, ROOT)
 class NoExtras(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path, target=None):
-        if fullname.split('.')[0] in ('numpy','scipy','soundfile'):
+        if fullname.split('.')[0] in ('numpy','scipy','soundfile','mcp','supabase'):
             raise ImportError('optional extra intentionally absent')
 sys.meta_path.insert(0, NoExtras())
-import MCP_Server.server
+import ableton_cli.cli
 print('core import OK')
 '''.replace('ROOT',repr(root))
     result=subprocess.run([sys.executable,'-I','-c',code],capture_output=True,text=True,timeout=30)

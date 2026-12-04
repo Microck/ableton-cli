@@ -5,7 +5,6 @@ Covers both sides without Ableton:
 * the Remote Script's pure ``normalize_note_specs`` (validation + defaults),
 * ``_add_notes_to_clip`` / ``_clear_notes_from_clip`` / the readers against
   fake clip objects and a fake ``Live`` module,
-* the MCP server tools (forwarding, result text, tool errors),
 * the script/server version pin.
 """
 
@@ -14,12 +13,7 @@ import types
 
 import pytest
 
-import MCP_Server.server as server
-from MCP_Server.remote_script_install import EXPECTED_REMOTE_SCRIPT_VERSION
-from tests.test_clip_notes import call, fake_conn  # noqa: F401  (fixture)
-from tests.test_clip_notes import (  # noqa: F401  (autouse fixtures)
-    _silence_telemetry, _no_consent_prompt, _script_capabilities_available,
-)
+from ableton_cli.remote_script_install import EXPECTED_REMOTE_SCRIPT_VERSION
 from tests.test_remote_script_bridge import _load_script_module
 
 
@@ -315,67 +309,6 @@ def test_track_info_exposes_midi_clip_type(rs):
     assert info["clip_slots"][0]["clip"]["midi_clip_type"] == 1
     info = make_script(rs, FakeClip(midi_clip_type=0))._get_track_info(0)
     assert info["clip_slots"][0]["clip"]["midi_clip_type"] == 0
-
-
-# --------------------------------------------------------------------------
-# MCP server tools
-# --------------------------------------------------------------------------
-
-def test_server_forwards_extended_fields_unchanged(fake_conn):
-    conn = fake_conn(response={"note_count": 1, "api_used": "add_new_notes",
-                               "midi_clip_type": 0})
-    call(server.add_notes_to_clip, None, 0, 0, [NOTE])
-    assert conn.sent[0][1]["notes"] == [NOTE]
-
-
-def test_server_result_reports_api_used(fake_conn):
-    fake_conn(response={"note_count": 1, "api_used": "add_new_notes",
-                        "midi_clip_type": 0})
-    out = call(server.add_notes_to_clip, None, 0, 0, [NOTE])
-    assert "Added 1 note(s)" in out
-    assert "api_used=add_new_notes" in out
-    assert "midi_clip_type=0" in out
-
-
-def test_server_result_warns_about_ignored_fields(fake_conn):
-    fake_conn(response={"note_count": 1, "api_used": "set_notes",
-                        "midi_clip_type": None,
-                        "ignored_fields": ["release_velocity"]})
-    out = call(server.add_notes_to_clip, None, 0, 0, [NOTE])
-    assert "api_used=set_notes" in out
-    assert "midi_clip_type=null" in out
-    assert "release_velocity" in out and "not stored" in out
-
-
-def test_server_turns_script_errors_into_tool_errors(fake_conn):
-    from mcp.server.fastmcp.exceptions import ToolError
-    fake_conn(raise_exc=server.AbletonCommandError(
-        "Clip is a Step Sequencer clip (midi_clip_type=1); ..."))
-    with pytest.raises(ToolError) as exc:
-        call(server.add_notes_to_clip, None, 0, 0, [NOTE])
-    assert "Step Sequencer" in str(exc.value)
-
-
-def test_script_error_keeps_connection_and_message():
-    """An error *reply* is not a broken socket: keep it and pass the text on."""
-    import json
-
-    class Sock(object):
-        def sendall(self, data):
-            pass
-
-        def settimeout(self, t):
-            pass
-
-    conn = server.AbletonConnection(host="x", port=1)
-    sock = Sock()
-    conn.sock = sock
-    conn.receive_full_response = lambda s: json.dumps(
-        {"status": "error", "message": "Clip is a Step Sequencer clip"}).encode()
-    with pytest.raises(server.AbletonCommandError) as exc:
-        conn.send_command("add_notes_to_clip", {})
-    assert str(exc.value) == "Clip is a Step Sequencer clip"
-    assert conn.sock is sock
 
 
 # --------------------------------------------------------------------------

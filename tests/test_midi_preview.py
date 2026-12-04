@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from MCP_Server import midi_preview as mt
+from ableton_cli import midi_preview as mt
 
 
 def N(pitch, start, dur=0.25, vel=100, mute=False, **extra):

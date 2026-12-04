@@ -1,5 +1,5 @@
 """
-Tests for MCP_Server.audio (record_audio / analyze_audio).
+Tests for ableton_cli.audio (record_audio / analyze_audio).
 ffmpeg is mocked and the WAVs are generated here, so they run anywhere — no
 Ableton, no BlackHole, no audio hardware.
 
@@ -15,7 +15,7 @@ import wave
 
 import pytest
 
-from MCP_Server import audio
+from ableton_cli import audio
 
 np = pytest.importorskip("numpy")
 
@@ -162,25 +162,6 @@ def test_record_unknown_device(fake_ffmpeg):
 def test_record_rejects_bad_duration(fake_ffmpeg, seconds):
     with pytest.raises(ValueError):
         audio.record(seconds)
-
-
-def test_record_audio_tool_runs_off_the_event_loop(fake_ffmpeg, monkeypatch):
-    import asyncio
-    import inspect
-    import MCP_Server.server as server
-
-    used_thread = []
-    real_to_thread = asyncio.to_thread
-
-    async def spy(func, *args, **kwargs):
-        used_thread.append(func)
-        return await real_to_thread(func, *args, **kwargs)
-
-    monkeypatch.setattr(server.asyncio, "to_thread", spy)
-    result = server.record_audio(None, seconds=1)
-    assert inspect.iscoroutine(result)
-    assert asyncio.run(result).startswith("Recorded 1s from 'BlackHole 2ch'")
-    assert used_thread == [audio.record]
 
 
 def test_record_without_ffmpeg(monkeypatch):

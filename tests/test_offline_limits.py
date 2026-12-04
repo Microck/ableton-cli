@@ -3,7 +3,7 @@ import pytest
 np=pytest.importorskip('numpy')
 sf=pytest.importorskip('soundfile')
 pytest.importorskip('scipy')
-from MCP_Server.ears import audio, analyze
+from ableton_cli.ears import audio, analyze
 
 
 def test_file_metadata_limits_precede_decoding(tmp_path,monkeypatch):

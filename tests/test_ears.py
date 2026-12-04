@@ -1,4 +1,4 @@
-"""Tests for MCP_Server.ears, the render-analysis package.
+"""Tests for ableton_cli.ears, the render-analysis package.
 
 Every signal is synthesised here; no audio files are committed. pyloudnorm
 is used only as an optional cross-check (skipped if it is not installed).
@@ -12,9 +12,9 @@ np = pytest.importorskip("numpy")
 sf = pytest.importorskip("soundfile")
 signal = pytest.importorskip("scipy.signal")
 
-from MCP_Server.ears import analyze, compare, load_audio
-from MCP_Server.ears import loudness as ld
-from MCP_Server.ears import tonal as tn
+from ableton_cli.ears import analyze, compare, load_audio
+from ableton_cli.ears import loudness as ld
+from ableton_cli.ears import tonal as tn
 
 SR = 48000
 

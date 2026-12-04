@@ -627,7 +627,6 @@ class AbletonMCP(ControlSurface):
     def _handle_client(self, client):
         """Handle communication with a connected client"""
         self.log_message("Client handler started")
-        client.settimeout(None)  # No timeout for client socket
         # Accumulate raw bytes, never per-chunk text. A multi-byte UTF-8
         # character (an accented clip name, an emoji) can straddle two recv()
         # boundaries; decoding each chunk on its own raises there, and the old
@@ -637,6 +636,7 @@ class AbletonMCP(ControlSurface):
         buffer = b''
 
         try:
+            client.settimeout(None)  # No timeout for client socket
             while self.running:
                 try:
                     # Receive data

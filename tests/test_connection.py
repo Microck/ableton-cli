@@ -5,7 +5,7 @@ import socket
 
 import pytest
 
-from MCP_Server.server import AbletonConnection
+from ableton_cli.connection import AbletonConnection
 
 
 class ResponseSocket:
@@ -143,7 +143,7 @@ def test_json_response_fragmented_byte_by_byte():
 
 
 def test_command_error_keeps_socket_for_next_request():
-    from MCP_Server.server import AbletonCommandError
+    from ableton_cli.connection import AbletonCommandError
     sock = ResponseSocket([b'{"status":"error","message":"Invalid value"}', response_bytes({"tempo": 120})])
     connection = AbletonConnection("localhost", 9877, sock=sock)
     with pytest.raises(AbletonCommandError, match="Invalid value"):
